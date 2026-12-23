@@ -37,7 +37,7 @@ namespace PokemonManager.Services
 
         public void ExecuteTurn( Pokemon attacker, Pokemon defender)
         {
-            if (attacker.IsFainted() || defender.IsFainted())
+            if (attacker.IsFainted|| defender.IsFainted)
             {
                 return;
             }
@@ -62,31 +62,60 @@ namespace PokemonManager.Services
 
             defender.ShowHealthBar();
 
-            if (defender.IsFainted())
+            if (defender.IsFainted)
             {
                 Console.WriteLine( $"¡{defender.Name} se ha debilitado!" );
             }
         }
 
-        public Pokemon RunBattle( Pokemon first, Pokemon second)
+        public Pokemon RunBattle(Pokemon first, Pokemon second)
         {
+            ArgumentNullException.ThrowIfNull(first);
+            ArgumentNullException.ThrowIfNull(second);
+
+            if (ReferenceEquals(first, second))
+                throw new ArgumentException("Un Pokémon no puede combatir consigo mismo.");
+
+            if (first.IsFainted || second.IsFainted)
+                throw new InvalidOperationException("Ambos Pokémon deben estar conscientes.");
+
             int round = 0;
 
-            while (!first.IsFainted() && !second.IsFainted())
+            while (!first.IsFainted && !second.IsFainted)
             {
                 round++;
 
-                Console.WriteLine( $"\n=== RONDA {round} ===" );
+                Console.WriteLine($"\n=== RONDA {round} ===");
 
                 ExecuteTurn(first, second);
 
-                if (second.IsFainted())
+                if (second.IsFainted)
                     break;
 
                 ExecuteTurn(second, first);
             }
 
-            return first.IsFainted() ? second : first;
+            Pokemon winner = first.IsFainted ? second : first;
+
+            Pokemon loser = first.IsFainted ? first : second;
+
+            int earnedExperience = loser.Level * 20;
+            int previousLevel = winner.Level;
+
+            winner.GainExperience(earnedExperience);
+
+            Console.WriteLine($"\nGanador: {winner.Name}");
+
+            Console.WriteLine($"Recompensa: {earnedExperience} XP");
+
+            if (winner.Level > previousLevel)
+            {
+                Console.WriteLine(
+                    $"¡{winner.Name} ha subido " +
+                    $"al nivel {winner.Level}!");
+            }
+
+            return winner;
         }
     }
 }

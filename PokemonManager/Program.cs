@@ -1,50 +1,51 @@
 ﻿using PokemonManager.Models;
 using PokemonManager.Services;
 
-Console.WriteLine("=== POKÉMON MANAGER ===");
+Console.WriteLine("=== POKÉMON MANAGER V2 ===");
 
-Pokemon chimchar = new Pokemon(
+Pokemon treecko = new("Treecko", PokemonType.Grass);
+
+treecko.ShowInfo();
+
+Console.WriteLine("\n--- Prueba de daño ---");
+
+treecko.TakeDamage(15);
+treecko.ShowHealthBar();
+
+treecko.Heal(100);
+treecko.ShowHealthBar();
+
+Console.WriteLine("\n--- Prueba de experiencia ---");
+
+treecko.GainExperience(1800);
+treecko.ShowInfo();
+
+Console.WriteLine("\n--- Prueba de nombre ---");
+
+treecko.Rename("Forest");
+Console.WriteLine(treecko.Name);
+
+Console.WriteLine("\n--- Prueba de validación ---");
+
+try
+{
+    treecko.TakeDamage(-20);
+}
+catch (ArgumentOutOfRangeException ex)
+{
+    Console.WriteLine(
+        $"Operación rechazada: {ex.Message}");
+}
+
+Console.WriteLine("\n--- Combate ---");
+
+Pokemon chimchar = new(
     "Chimchar",
     PokemonType.Fire,
-    10,
-    40,
-    15,
-    10,
-    false
-);
+    8, 35, 16, 16, false);
 
-Pokemon turtwig = new Pokemon(
-    "Turtwig",
-    PokemonType.Grass,
-    10,
-    55,
-    14,
-    15,
-    false
-);
+BattleService service = new();
 
-chimchar.ShowInfo();
+Pokemon winner = service.RunBattle(chimchar, treecko);
 
-Console.WriteLine();
-
-turtwig.ShowInfo();
-
-BattleService battleService = new BattleService();
-
-Pokemon winner = battleService.RunBattle(
-    chimchar,
-    turtwig
-);
-
-Console.WriteLine("\n=== RESULTADO ===");
-Console.WriteLine($"Ganador: {winner.Name}");
-
-winner.ShowHealthBar();
-
-Console.WriteLine("\nVisitando el Centro Pokémon...");
-
-chimchar.Heal();
-turtwig.Heal();
-
-chimchar.ShowHealthBar();
-turtwig.ShowHealthBar();
+winner.ShowInfo();
