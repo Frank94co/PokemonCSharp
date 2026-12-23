@@ -60,6 +60,6 @@ Console.WriteLine("\n--- COMBATE ---");
 
 BattleService battleService = new();
 
-var winner = battleService.RunBattle(charmander, bulbasaur);
+var winner = battleService.RunBattle(charmander, bulbasaur, new AdaptiveStrategy(), new AdaptiveStrategy());
 
 Console.WriteLine($"Vencedor: {winner.Name}");

@@ -1,10 +1,12 @@
-﻿using System;
+﻿using PokemonManager.Models;
+using System;
 using System.Collections.Generic;
 using System.Text;
 
 namespace PokemonManager.Interfaces
 {
-    internal class IBattleStrategy
+    public interface IBattleStrategy
     {
+        Move ChooseMove(IBattleParticipant attacker, IBattleParticipant defender);
     }
 }

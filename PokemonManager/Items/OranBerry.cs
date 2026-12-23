@@ -16,7 +16,7 @@ namespace PokemonManager.Items
         {
             ArgumentNullException.ThrowIfNull(holder);
 
-            if (_consumed || holder.IsFainted || holder.HealthPercentage > 0.5)
+            if (_consumed || holder.IsFainted || holder.HealthPercentage > 50)
             {
                 return false;
             }

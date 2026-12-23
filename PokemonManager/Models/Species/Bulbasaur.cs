@@ -21,7 +21,7 @@ namespace PokemonManager.Models.Species
         public override double GetAttackMultiplier()
         {
             return !IsFainted &&
-                   HealthPercentage <= 1.0 / 3
+                   HealthPercentage <= 100.0 / 3
                 ? 1.5
                 : 1.0;
         }
