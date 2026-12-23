@@ -1,10 +1,11 @@
-﻿using System;
+﻿using PokemonManager.Interfaces;
+using System;
 using System.Collections.Generic;
 using System.Text;
 
 namespace PokemonManager.Models
 {
-    public class Pokemon
+    public abstract class Pokemon : IBattleParticipant
     {
         public const int MaxLevel = 100;
 
@@ -32,8 +33,31 @@ namespace PokemonManager.Models
         public double HealthPercentage => (double)CurrentHealth / MaxHealth * 100;
         public int Power => (MaxHealth + Attack + Defense) * Level;
         public int ExperienceToNextLevel => Level == MaxLevel ? 0 : Level * 100;
+        public abstract string Species { get; }
+        public abstract Move GetSpecialAttack();
+        public virtual double GetAttackMultiplier()
+        {
+            return 1.0;
+        }
+        public IHeldItem? HeldItem { get; private set; }
+        public void EquipItem(IHeldItem item)
+        {
+            ArgumentNullException.ThrowIfNull(item);
 
-        public Pokemon(string name, PokemonType type, int level, int maxHealth, int attack, int defense, bool isShiny)
+            if (HeldItem is not null)
+                throw new InvalidOperationException("Ya existe un objeto equipado.");
+
+            HeldItem = item;
+        }
+
+        public IHeldItem? UnequipItem()
+        {
+            IHeldItem? item = HeldItem;
+            HeldItem = null;
+            return item;
+        }
+
+        protected Pokemon(string name, PokemonType type, int level, int maxHealth, int attack, int defense, bool isShiny)
         {
             if(string.IsNullOrWhiteSpace(name))
             {
@@ -70,7 +94,7 @@ namespace PokemonManager.Models
             Experience = 0;
         }
 
-        public Pokemon(string name, PokemonType type)
+        protected Pokemon(string name, PokemonType type)
             : this(name, type, 5, 20, 10, 10, false)
         {
         }
@@ -82,7 +106,15 @@ namespace PokemonManager.Models
             {
                 throw new ArgumentOutOfRangeException(nameof(damage));
             }
+            if (damage == 0 || IsFainted)
+                return;
+
             CurrentHealth = Math.Max(0, CurrentHealth - damage);
+
+            if(!IsFainted&&HeldItem?.TryActivate(this)== true)
+            {
+                HeldItem = null;
+            }
         }
 
         public void Heal()

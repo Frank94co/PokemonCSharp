@@ -1,4 +1,5 @@
-﻿using PokemonManager.Models;
+﻿using PokemonManager.Interfaces;
+using PokemonManager.Models;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -7,48 +8,50 @@ namespace PokemonManager.Services
 {
     public class BattleService
     {
-        public double GetEffectiveness(PokemonType attackerType, PokemonType defenderType)
+        public double GetEffectiveness(PokemonType attacker, PokemonType defender)
         {
-            return (attackerType, defenderType) switch
+            if(attacker == PokemonType.Normal || defender == PokemonType.Normal)
+            {
+                return 1.0;
+            }
+            return (attacker, defender) switch
             {
                 (PokemonType.Fire, PokemonType.Grass) => 2.0,
-                (PokemonType.Grass, PokemonType.Water) => 2.0,
                 (PokemonType.Water, PokemonType.Fire) => 2.0,
+                (PokemonType.Grass, PokemonType.Water) => 2.0,
                 _ => 0.5
             };
         }
 
-        public (int Damage, bool IsCritical) CalculateDamage( Pokemon attacker, Pokemon defender)
+        public void ExecuteTurn(IBattleParticipant attacker, IBattleParticipant defender, IBattleStrategy strategy)
         {
-            double baseDamage = (double)attacker.Level * attacker.Attack / defender.Defense;
-
-            double effectiveness = GetEffectiveness( attacker.Type, defender.Type);
-
-            bool isCritical = Random.Shared.Next(100) < 10;
-
-            double multiplier = isCritical ? 1.5 : 1.0;
-
-            int damage = Math.Max( 1,
-                (int)Math.Floor( baseDamage * effectiveness * multiplier )
-            );
-
-            return (damage, isCritical);
-        }
-
-        public void ExecuteTurn( Pokemon attacker, Pokemon defender)
-        {
-            if (attacker.IsFainted|| defender.IsFainted)
+            if (attacker.IsFainted || defender.IsFainted)
             {
                 return;
             }
 
-            var result = CalculateDamage( attacker, defender );
+            Move move = strategy.ChooseMove(attacker, defender);
 
-            double effectiveness = GetEffectiveness( attacker.Type, defender.Type );
+            double effectiveness = GetEffectiveness(move.Type, defender.Type);
 
-            Console.WriteLine( $"{attacker.Name} ataca a {defender.Name}." );
+            double abilityMultiplier = move.Type == attacker.Type ? attacker.GetAttackMultiplier() : 1.0;
 
-            if (result.IsCritical)
+            bool isCritical = Random.Shared.Next(100) < 10;
+
+            double criticalMultiplier = isCritical ? 1.5 : 1.0;
+
+            double baseDamage = (double)attacker.Level * attacker.Attack / defender.Defense;
+
+            double finalDamage = baseDamage * (move.Power / 40.0) * effectiveness * abilityMultiplier * criticalMultiplier;
+
+            int damage = Math.Max(1, (int)Math.Floor(finalDamage));
+
+            Console.WriteLine($"{attacker.Name} usó {move.Name}.");
+
+            if (abilityMultiplier > 1)
+                Console.WriteLine("¡Habilidad especial activada!");
+
+            if (isCritical)
                 Console.WriteLine("¡Golpe crítico!");
 
             if (effectiveness > 1)
@@ -56,64 +59,49 @@ namespace PokemonManager.Services
             else if (effectiveness < 1)
                 Console.WriteLine("No es muy eficaz...");
 
-            defender.TakeDamage(result.Damage);
+            defender.TakeDamage(damage);
 
-            Console.WriteLine( $"Daño: {result.Damage}" );
+            Console.WriteLine($"Daño: {damage}");
 
-            defender.ShowHealthBar();
-
-            if (defender.IsFainted)
-            {
-                Console.WriteLine( $"¡{defender.Name} se ha debilitado!" );
-            }
+            Console.WriteLine(
+                $"{defender.Name}: " +
+                $"{defender.CurrentHealth} PS");
         }
 
-        public Pokemon RunBattle(Pokemon first, Pokemon second)
+        public IBattleParticipant RunBattle(IBattleParticipant first, IBattleParticipant second, IBattleStrategy strategyFirst, IBattleStrategy strategySecond)
         {
             ArgumentNullException.ThrowIfNull(first);
             ArgumentNullException.ThrowIfNull(second);
 
             if (ReferenceEquals(first, second))
-                throw new ArgumentException("Un Pokémon no puede combatir consigo mismo.");
+                throw new ArgumentException("Un Pokémon no puede luchar consigo mismo.");
 
             if (first.IsFainted || second.IsFainted)
                 throw new InvalidOperationException("Ambos Pokémon deben estar conscientes.");
 
             int round = 0;
 
-            while (!first.IsFainted && !second.IsFainted)
+            while (!first.IsFainted &&!second.IsFainted)
             {
-                round++;
+                Console.WriteLine($"\n=== RONDA {++round} ===");
 
-                Console.WriteLine($"\n=== RONDA {round} ===");
+                ExecuteTurn(first, second, strategyFirst);
 
-                ExecuteTurn(first, second);
-
-                if (second.IsFainted)
-                    break;
-
-                ExecuteTurn(second, first);
+                if (!second.IsFainted)
+                    ExecuteTurn(second, first, strategySecond);
             }
 
-            Pokemon winner = first.IsFainted ? second : first;
+            IBattleParticipant winner = first.IsFainted ? second : first;
+            IBattleParticipant loser = first.IsFainted ? first : second;
+            int experience = loser.Level * 20;
 
-            Pokemon loser = first.IsFainted ? first : second;
+            winner.GainExperience(experience);
 
-            int earnedExperience = loser.Level * 20;
-            int previousLevel = winner.Level;
+            Console.WriteLine(
+                $"\nGanador: {winner.Name}");
 
-            winner.GainExperience(earnedExperience);
-
-            Console.WriteLine($"\nGanador: {winner.Name}");
-
-            Console.WriteLine($"Recompensa: {earnedExperience} XP");
-
-            if (winner.Level > previousLevel)
-            {
-                Console.WriteLine(
-                    $"¡{winner.Name} ha subido " +
-                    $"al nivel {winner.Level}!");
-            }
+            Console.WriteLine(
+                $"Recompensa: {experience} XP");
 
             return winner;
         }

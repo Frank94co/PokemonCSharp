@@ -1,51 +1,65 @@
 ﻿using PokemonManager.Models;
+using PokemonManager.Models.Species;
+using PokemonManager.Items;
 using PokemonManager.Services;
 
-Console.WriteLine("=== POKÉMON MANAGER V2 ===");
+Console.WriteLine("=== POKÉMON MANAGER V3 ===");
 
-Pokemon treecko = new("Treecko", PokemonType.Grass);
+Pokemon charmander = new Charmander("Blaze");
+Pokemon squirtle = new Squirtle("Aqua");
+Pokemon bulbasaur = new Bulbasaur("Forest");
 
-treecko.ShowInfo();
-
-Console.WriteLine("\n--- Prueba de daño ---");
-
-treecko.TakeDamage(15);
-treecko.ShowHealthBar();
-
-treecko.Heal(100);
-treecko.ShowHealthBar();
-
-Console.WriteLine("\n--- Prueba de experiencia ---");
-
-treecko.GainExperience(1800);
-treecko.ShowInfo();
-
-Console.WriteLine("\n--- Prueba de nombre ---");
-
-treecko.Rename("Forest");
-Console.WriteLine(treecko.Name);
-
-Console.WriteLine("\n--- Prueba de validación ---");
-
-try
+Pokemon[] team =
 {
-    treecko.TakeDamage(-20);
-}
-catch (ArgumentOutOfRangeException ex)
+    charmander,
+    squirtle,
+    bulbasaur
+};
+
+Console.WriteLine("\n--- EQUIPO ---");
+
+foreach (Pokemon pokemon in team)
 {
     Console.WriteLine(
-        $"Operación rechazada: {ex.Message}");
+        $"{pokemon.Name} ({pokemon.Species})");
+
+    Console.WriteLine(
+        $"Movimiento: " +
+        pokemon.GetSpecialAttack().Name);
+
+    pokemon.ShowHealthBar();
 }
 
-Console.WriteLine("\n--- Combate ---");
+Console.WriteLine("\n--- PRUEBA DE HABILIDAD ---");
 
-Pokemon chimchar = new(
-    "Chimchar",
-    PokemonType.Fire,
-    8, 35, 16, 16, false);
+charmander.TakeDamage(26);
 
-BattleService service = new();
+Console.WriteLine($"PS: {charmander.CurrentHealth}");
 
-Pokemon winner = service.RunBattle(chimchar, treecko);
+Console.WriteLine(
+    $"Multiplicador: " +
+    charmander.GetAttackMultiplier());
 
-winner.ShowInfo();
+charmander.Heal();
+
+Console.WriteLine("\n--- PRUEBA DE OBJETO ---");
+
+squirtle.EquipItem(new OranBerry());
+
+squirtle.TakeDamage(30);
+
+Console.WriteLine($"PS: {squirtle.CurrentHealth}");
+
+Console.WriteLine(
+    $"Objeto: " +
+    (squirtle.HeldItem?.Name ?? "Ninguno"));
+
+squirtle.Heal();
+
+Console.WriteLine("\n--- COMBATE ---");
+
+BattleService battleService = new();
+
+var winner = battleService.RunBattle(charmander, bulbasaur);
+
+Console.WriteLine($"Vencedor: {winner.Name}");

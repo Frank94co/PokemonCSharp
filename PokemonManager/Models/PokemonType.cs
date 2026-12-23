@@ -8,6 +8,7 @@ namespace PokemonManager.Models
     {
         Fire=1,
         Water=2,
-        Grass=3
+        Grass=3,
+        Normal=4
     }
 }
